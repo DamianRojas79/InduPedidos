@@ -1,4 +1,4 @@
-django
-django-ckeditor
-Pillow
-psycopg[binary]
+Django==6.0.5
+django-ckeditor==6.7.3
+Pillow==12.2.0
+psycopg[binary]==3.3.4

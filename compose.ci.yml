@@ -1,0 +1,62 @@
+# Proyecto aislado: Apache solo existe aquí para probar el VirtualHost del host.
+# No forma parte del Compose de producción.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: indupedidos_ci
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci-only-password
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d indupedidos_ci"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    image: indupedidos:ci
+    environment:
+      DJANGO_SETTINGS_MODULE: myapp.production_settings
+      DJANGO_SECRET_KEY: ci-only-key-never-use-in-production-0123456789-abcdefghijklmnopqrstuvwxyz
+      DJANGO_ALLOWED_HOSTS: localhost
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost
+      POSTGRES_DB: indupedidos_ci
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: db
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+      - ${CI_TLS_DIR:?Usar deploy/test-image.sh}/fullchain.pem:/ci/fullchain.pem:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  proxy:
+    image: httpd:2.4-alpine
+    # Reproduce el acceso a Gunicorn por 127.0.0.1 que tendrá Apache en la VPS.
+    network_mode: service:web
+    volumes:
+      - ./deploy/tests/httpd.conf:/usr/local/apache2/conf/httpd.conf:ro
+      - ./deploy/apache:/usr/local/apache2/conf/sites:ro
+      - static:/srv/indupedidos/static:ro
+      - media:/srv/indupedidos/media:ro
+      - ${CI_TLS_DIR:?Usar deploy/test-image.sh}:/etc/letsencrypt/live/localhost:ro
+      - ${CI_TLS_DIR:?Usar deploy/test-image.sh}/acme:/var/www/letsencrypt:ro
+    depends_on:
+      web:
+        condition: service_healthy
+
+  proxy-bootstrap:
+    image: httpd:2.4-alpine
+    command: ["httpd-foreground", "-D", "HTTP_ONLY"]
+    volumes:
+      - ./deploy/tests/httpd.conf:/usr/local/apache2/conf/httpd.conf:ro
+      - ./deploy/apache:/usr/local/apache2/conf/sites:ro
+      - ${CI_TLS_DIR:?Usar deploy/test-image.sh}/acme:/var/www/letsencrypt:ro
+
+volumes:
+  static:
+  media:

@@ -1,5 +1,13 @@
 # Variables de entorno existentes
 .env
+.env.*
+!.env.example
+!deploy/.env.production.example
+.backups/
+.ci-tls.*/
+__pycache__/
+*.py[cod]
+myapp/staticfiles/
 
 # Entorno virtual existente
 env/

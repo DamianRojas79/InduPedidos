@@ -1,0 +1,14 @@
+# Lista permitida: nunca enviar .env, el entorno virtual o la base al builder.
+**
+!requirements.txt
+!requirements-docker.txt
+!docker/
+!docker/**
+!myapp/
+!myapp/**
+myapp/**/__pycache__/
+myapp/**/*.pyc
+myapp/**/.env*
+myapp/**/*.sqlite3
+myapp/media/
+myapp/staticfiles/
